@@ -167,7 +167,10 @@ def test_zak_and_berry_phase():
     from trg_tools.topology import berry_phase, zak_phase
     model = TwistedRhombohedral(1, twisted=False)
     lead, K = model.system().left, model.points()["K"]
-    assert np.allclose(zak_phase(lead, [K + [0.02, 0], K + [0.2, 0]]), [1, 0], atol=1e-8)
+    for nkz in (32, 40, 64):                        # compare mod 2 pi
+        zak = zak_phase(lead, [K + [0.02, 0], K + [0.2, 0]], nkz=nkz)
+        assert np.allclose(np.exp(1j * np.pi * zak), [-1, 1], atol=1e-8)
+        assert np.allclose(zak, [1, 0], atol=1e-8)  # branch (-pi, pi]: pi, never -pi
     t = 2 * np.pi * np.arange(40) / 40
     loop = K + 0.02 * np.c_[np.cos(t), np.sin(t)]
     assert abs(abs(berry_phase(lead.h, loop)) - np.pi) < 1e-8

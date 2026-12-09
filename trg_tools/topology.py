@@ -24,7 +24,8 @@ def wilson_phase(hamiltonians, ef=0.0):
     M = np.eye(states[0].shape[1])
     for a, b in zip(states, states[1:] + states[:1]):
         M = M @ (a.conj().T @ b)
-    return -np.angle(np.linalg.det(M))
+    gamma = -np.angle(np.linalg.det(M))        # defined mod 2 pi; np.angle gives (-pi, pi]
+    return gamma + 2 * np.pi if gamma < -np.pi + 1e-9 else gamma   # pi, not -pi (round-off)
 
 
 def berry_phase(H, kloop, ef=0.0):
