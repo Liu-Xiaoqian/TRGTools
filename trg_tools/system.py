@@ -29,6 +29,17 @@ class KOperator:
         c = np.r_[1.0, k] if self.R is None else np.exp(1j * self.R @ k)
         return sum(ci * m for ci, m in zip(c, self.mats)).toarray()
 
+    def grad(self, k):
+        """[dO/dk_1, dO/dk_2] (dense): sum_n i R_n c_n M_n (Bloch) or [M_1, M_2] (affine)."""
+        if self.R is None:
+            return [self.mats[1].toarray(), self.mats[2].toarray()]
+        c = np.exp(1j * self.R @ np.asarray(k, dtype=float))
+        return [sum(1j * r * ci * m for r, ci, m in zip(self.R[:, a], c, self.mats)).toarray()
+                for a in (0, 1)]
+
+    def adjoint(self):
+        return KOperator([m.conj().T for m in self.mats], None if self.R is None else -self.R)
+
     def nonzero(self, axis):
         """Rows (axis=0) or columns (axis=1) holding a nonzero for some k."""
         return np.unique(sum(abs(m) for m in self.mats).nonzero()[axis])

@@ -46,6 +46,10 @@ class TwistedRhombohedral:
     def kpath(self, labels=("K", "G", "M", "K"), n=60):
         return kpath([self.points()[l] for l in labels], n)
 
+    @property
+    def bz_area(self):
+        return abs(np.linalg.det(self.cell.reciprocal()))
+
     def kmesh(self, n):
         f = (np.arange(n) + 0.5) / n - 0.5
         k = np.stack(np.meshgrid(f, f, indexing="ij"), -1).reshape(-1, 2) @ self.cell.reciprocal()

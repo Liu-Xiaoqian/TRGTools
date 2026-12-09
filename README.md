@@ -1,6 +1,6 @@
 # TRGTools
 
-Quantum transport through a twist stacking fault in rhombohedral graphite (TRG): two semi-infinite ABC graphite blocks, one rotated by θ. It computes the Landauer transmission T(E, k) and the DOS for a tight-binding or a continuum (k·p) model. It runs on CPU (NumPy) or GPU (CuPy), plans its memory before allocating, and splits k-points over Slurm tasks.
+Quantum transport through a twist stacking fault in rhombohedral graphite (TRG): two semi-infinite ABC graphite blocks, one rotated by θ. It computes the Landauer transmission T(E, k), the DOS, and topological invariants (Berry, Zak and Chern) for a tight-binding or a continuum (k·p) model. It runs on CPU (NumPy) or GPU (CuPy), plans its memory before allocating, and splits k-points over Slurm tasks.
 
 Physics: X. Liu *et al.*, [Phys. Rev. B](https://journals.aps.org/prb/abstract/10.1103/9nng-3m6q), [arXiv:2512.20493](https://arxiv.org/abs/2512.20493).
 
@@ -51,6 +51,21 @@ device   G = (z - H_D - Σ_L - Σ_R)^-1,   Σ = v g v†,  Γ = i(Σ - Σ†)
 
 No inverse is formed. The lead iteration solves only the columns U that `t` and `v` touch: an n × u system instead of n × n, and u = n/2 with dimer interlayer coupling. The device solves only the left-contact columns, or all columns when the DOS is requested. Energies are solved in batches (`xp.linalg.solve`).
 
+## Topology
+
+```python
+from trg_tools.bands import slab
+from trg_tools.topology import berry_phase, zak_phase, chern_number
+
+zak_phase(system.left, k)                        # Zak phase along kz of the lead bulk (units of pi)
+berry_phase(system.left.h, kloop)                # Wilson loop of the states below E_F on a closed loop
+H = slab(system, n_lead=0)                       # device (+ lead layers) as one k-operator
+kmesh, w = model.kmesh(18)
+chern_number(H, kmesh, w, model.bz_area, ef=0)   # Chern number of the states below E_F
+```
+
+All three use the states below `ef`, which must be gapped along the loop or mesh. The Zak phase is π inside the nodal ring of rhombohedral graphite, where the surface flat bands are. The Chern number integrates the Kubo Berry curvature with the exact dH/dk, so it works for both models; use the continuum model, one valley at a time, for valley Chern numbers.
+
 ## Memory and GPU
 
 - **Plan**: a memory model gives the peak bytes for a batch of B energies, and the runner picks the largest B that fits in `memory_fraction` × free memory. The measured peak (CuPy pool, or `tracemalloc` on CPU) is saved next to the prediction.
@@ -93,6 +108,7 @@ trg_tools/
 ├── transport.py              # runner: memory plan, step-down, Slurm split, files
 ├── backend.py                # NumPy/CuPy switch, memory queries, NVTX timer
 ├── bands.py                  # bulk and slab bands, plots
+├── topology.py               # Berry phase, Zak phase, Chern number
 └── cli.py                    # command line
 ```
 

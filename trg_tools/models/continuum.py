@@ -121,6 +121,8 @@ class ContinuumRhombohedral:
         k, dist, ticks = kpath([self.points()[l] @ self.b for l in labels], n)
         return np.linalg.solve(self.b.T, k.T).T, dist, ticks
 
+    bz_area = 1.0                                       # k is fractional
+
     def kmesh(self, n):
         f = (2 * np.arange(n) - (n - 1)) / (2 * n)
         k = np.stack(np.meshgrid(f, f, indexing="ij"), -1).reshape(-1, 2)

@@ -138,3 +138,47 @@ def test_precision_and_gpu(config):
     T = [TransportRunner(s, [K0], E, Settings(eta=1e-2), device=d, precision=p, log=None).run()["T"]
          for d, p in (("cpu", "complex128"), config)]
     assert abs(T[1] - T[0]).max() < (1e-3 if config[1] == "complex64" else 1e-10)
+
+
+# -------------------------------------------------------------------- topology
+def test_slab_operator():
+    from trg_tools.bands import slab
+    for model in (TwistedRhombohedral(1), ContinuumRhombohedral(1.2, Qcut=1)):
+        H, e = slab(model.system(), 2), 1e-6
+        assert abs(H(K0) - H(K0).conj().T).max() < 1e-12
+        for g, d in zip(H.grad(K0), np.eye(2)):          # exact dH/dk vs finite difference
+            assert abs(g - (H(K0 + e * d) - H(K0 - e * d)) / (2 * e)).max() < 1e-8
+
+
+def test_chern_qwz():
+    """Qi-Wu-Zhang model: C = -sign(m) for 0 < |m| < 2, 0 for |m| > 2."""
+    from trg_tools.topology import chern_number
+    sx, sy, sz = np.array([[0, 1], [1, 0]]), np.array([[0, -1j], [1j, 0]]), np.diag([1.0, -1])
+    f = (np.arange(20) + 0.5) / 20
+    k = 2 * np.pi * np.stack(np.meshgrid(f, f), -1).reshape(-1, 2)
+    for m, C in ((1.0, -1), (-1.0, 1), (3.0, 0)):
+        H = KOperator([m * sz, (sz - 1j * sx) / 2, (sz + 1j * sx) / 2, (sz - 1j * sy) / 2,
+                       (sz + 1j * sy) / 2], [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]])
+        assert abs(chern_number(H, k, np.full(len(k), 1 / len(k)), (2 * np.pi) ** 2) - C) < 1e-3
+
+
+def test_zak_and_berry_phase():
+    """Zak phase pi inside the nodal ring |f(k)| < gamma_1, 0 outside; Dirac point: pi."""
+    from trg_tools.topology import berry_phase, zak_phase
+    model = TwistedRhombohedral(1, twisted=False)
+    lead, K = model.system().left, model.points()["K"]
+    assert np.allclose(zak_phase(lead, [K + [0.02, 0], K + [0.2, 0]]), [1, 0], atol=1e-8)
+    t = 2 * np.pi * np.arange(40) / 40
+    loop = K + 0.02 * np.c_[np.cos(t), np.sin(t)]
+    assert abs(abs(berry_phase(lead.h, loop)) - np.pi) < 1e-8
+
+
+def test_valley_chern():
+    from trg_tools.bands import slab
+    from trg_tools.topology import chern_number
+    C = []
+    for tau in (1, -1):
+        m = ContinuumRhombohedral(1.2, 2, 2, Qcut=2, valley=tau, potential=[-0.03, -0.01, 0.01, 0.03])
+        k, w = m.kmesh(10)
+        C.append(chern_number(slab(m.system(), 0), k, w, m.bz_area, ef=0.0))
+    assert np.allclose(C, [-2, 2], atol=0.02)

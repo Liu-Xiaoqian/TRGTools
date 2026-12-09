@@ -1,12 +1,15 @@
-"""Band structures and plots for analysis (any TransportSystem: tight binding or k.p).
+"""Band structures and plots (any TransportSystem: tight binding or k.p).
 
 bulk bands of a lead:  H(k, kz) = h(k) + t(k) e^{i kz} + t(k)^dagger e^{-i kz}
-slab bands:            eigenvalues of [n lead layers] - device - [n lead layers]
+slab:                  [n lead layers] - device - [n lead layers], periodic in-plane
 
 T(E, k) is nonzero only where both leads have bulk states.
 """
 
 import numpy as np
+import scipy.sparse as sp
+
+from .system import KOperator
 
 
 def bulk_bands(lead, kpoints, nkz=24):
@@ -20,29 +23,28 @@ def bulk_bands(lead, kpoints, nkz=24):
     return np.array(out)
 
 
-def slab_hamiltonian(system, k, n_lead=4):
-    """Dense H of the device with n_lead layers of each lead attached."""
-    blocks = [system.device(k)]                          # diagonal blocks, device first
-    links = []                                           # (block i, block j, H_ij)
+def slab(system, n_lead=4):
+    """KOperator of the device with n_lead layers of each lead (finite in z, periodic in-plane)."""
+    pieces, size = [(system.device, 0, 0)], [system.device.shape[0]]    # (operator, block i, block j)
     for lead in (system.left, system.right):
-        h, t, v = lead.h(k), lead.t(k), lead.v(k)
         for j in range(n_lead):
-            blocks.append(h)
-            i = len(blocks) - 1
-            links.append((0, i, v) if j == 0 else (i - 1, i, t))
-    start = np.cumsum([0] + [len(b) for b in blocks])
-    H = np.zeros((start[-1], start[-1]), complex)
-    for i, b in enumerate(blocks):
-        H[start[i]:start[i + 1], start[i]:start[i + 1]] = b
-    for i, j, X in links:
-        H[start[i]:start[i + 1], start[j]:start[j + 1]] = X
-        H[start[j]:start[j + 1], start[i]:start[i + 1]] = X.conj().T
-    return H
+            b, link = len(size), (lead.v if j == 0 else lead.t)
+            pieces += [(lead.h, b, b), (link, 0 if j == 0 else b - 1, b),
+                       (link.adjoint(), b, 0 if j == 0 else b - 1)]
+            size.append(lead.h.shape[0])
+    start, N = np.cumsum([0] + size), sum(size)
+    place = lambda m, i, j: sp.csr_matrix((m.tocoo().data, (m.tocoo().row + start[i],
+                                           m.tocoo().col + start[j])), shape=(N, N))
+    if system.device.R is None:                         # affine: add term by term
+        return KOperator([sum(place(op.mats[q], i, j) for op, i, j in pieces) for q in range(3)])
+    return KOperator([place(m, i, j) for op, i, j in pieces for m in op.mats],
+                     np.vstack([op.R for op, i, j in pieces]))
 
 
 def slab_bands(system, kpoints, n_lead=4):
     """E (nk, n_states) of the slab along kpoints."""
-    return np.array([np.linalg.eigvalsh(slab_hamiltonian(system, k, n_lead)) for k in kpoints])
+    H = slab(system, n_lead)
+    return np.array([np.linalg.eigvalsh(H(k)) for k in kpoints])
 
 
 # ----------------------------------------------------------------------- plots
