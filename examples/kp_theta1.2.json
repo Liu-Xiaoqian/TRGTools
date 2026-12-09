@@ -1,0 +1,8 @@
+{
+  "model": {"type": "continuum", "theta": 1.2, "n_bottom": 2, "n_top": 2,
+            "stacking": "ABC-ABC", "Qcut": 3, "valleys": [1, -1]},
+  "kpoints": {"path": ["K", "G", "M", "Kp"], "n": 40},
+  "energies": {"start": -0.1, "stop": 0.1, "num": 81},
+  "transport": {"eta": 0.001, "max_iter": 2000},
+  "run": {"device": "cpu", "precision": "complex128"}
+}

@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "TRGTools"
+version = "0.1.0"
+description = "Memory-aware CPU/GPU quantum transport through twisted rhombohedral graphite"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.23", "scipy>=1.9"]
+
+[project.optional-dependencies]
+gpu = ["cupy-cuda12x>=12"]
+plot = ["matplotlib>=3.5"]
+test = ["pytest>=7"]
+
+[project.scripts]
+trg-tools = "trg_tools.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["trg_tools*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

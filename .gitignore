@@ -1,0 +1,13 @@
+legacy/
+__pycache__/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ipynb_checkpoints/
+results/
+profile/
+*.npz
+*.nsys-rep
+*.sqlite
+*.out

@@ -1,0 +1,9 @@
+{
+  "model": {"type": "tight_binding", "m": 6, "n_bottom": 1, "n_top": 1,
+            "stacking": "ABC-ABC", "twisted": true,
+            "hopping": {"r_intra": 1.85, "rho_inter": 0.71}},
+  "kpoints": {"path": ["K", "G", "M", "K"], "n": 40},
+  "energies": {"start": -0.3, "stop": 0.3, "num": 61},
+  "transport": {"eta": 0.001, "alpha": 0.5, "tol": 1e-5, "max_iter": 500, "dos": false},
+  "run": {"device": "auto", "precision": "auto", "memory_fraction": 0.9, "checkpoint_every": 5}
+}
